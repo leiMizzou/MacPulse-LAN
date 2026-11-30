@@ -107,7 +107,7 @@ final class LANPeers {
     var changed:(()->Void)?
     var didEnroll:((String,String)->Void)?
     var reportReceived:((String,MenuCheck.Result)->Void)?
-    private(set) var status="正在发现局域网设备"
+    private(set) var status: LocalizedMessage = "正在发现局域网设备"
     private(set) var devices=[String:MacNode]()
     private(set) var frame:Frame?
     private var browser:NWBrowser?, listener:NWListener?
@@ -134,10 +134,10 @@ final class LANPeers {
                 l.newConnectionHandler={ [weak self] c in Task { @MainActor in await self?.handle(c) } }
                 l.stateUpdateHandler={ [weak self,weak l] state in Task { @MainActor in
                     guard let self,let l,self.listener===l else{return}
-                    if case .failed(let error)=state {self.status="局域网监听失败："+error.localizedDescription;self.listener=nil;l.cancel();self.changed?()}
+                    if case .failed(let error)=state {self.status="局域网监听失败：\(error.localizedDescription)";self.listener=nil;l.cancel();self.changed?()}
                 }}
                 listener=l;l.start(queue:LANWire.queue)
-            } catch {status="无法打开局域网端口："+error.localizedDescription;changed?()}
+            } catch {status="无法打开局域网端口：\(error.localizedDescription)";changed?()}
         }
         guard browse,browser==nil else{return}
         let b=NWBrowser(for:.bonjourWithTXTRecord(type:LANWire.service,domain:"local."),using:.tcp)
@@ -154,8 +154,8 @@ final class LANPeers {
             guard let self,let b,self.browser===b else{return}
             switch s {
             case .ready:self.status="局域网发现已开启"
-            case .waiting(let err):self.status="局域网发现等待中："+err.localizedDescription
-            case .failed(let err):self.status="局域网发现失败："+err.localizedDescription;self.browser=nil;b.cancel()
+            case .waiting(let err):self.status="局域网发现等待中：\(err.localizedDescription)"
+            case .failed(let err):self.status="局域网发现失败：\(err.localizedDescription)";self.browser=nil;b.cancel()
             default:break
             };self.changed?()
         }}

@@ -4,15 +4,18 @@ import UserNotifications
 
 @MainActor
 final class Monitor: ObservableObject {
+    @Published var language = L10n.preference {
+        didSet { L10n.preference = language; refreshAppearance?() }
+    }
     @Published var cpuSort = false
     @Published var snap: Snapshot?
     @Published var hardware: Hardware?
-    @Published var section = "设备"
+    @Published var section = "device"
     @Published var alarms = [Alarm]()
     @Published var online = false
     @Published var detail = false { didSet { resize?() } }
-    @Published var note = ""
-    @Published var status = "正在连接"
+    @Published var note: LocalizedMessage = ""
+    @Published var status: LocalizedMessage = "正在连接"
     @Published var busy = false
     @Published var notifications = false
     @Published var skin = Skin(rawValue: UserDefaults.standard.string(forKey:"skin") ?? "") ?? .dayNight {
@@ -27,7 +30,7 @@ final class Monitor: ObservableObject {
     var togglePin: (() -> Void)?
     var tuckAway: (() -> Void)?
     var resize: (() -> Void)?
-    var panelSize: CGSize { CGSize(width:392,height:detail ? 540 : 198) }
+    var panelSize: CGSize { CGSize(width:L10n.code == "en" ? 440 : 392,height:detail ? 540 : 198) }
     let onHost = Access.hostKey != nil
     let api = API(local)
     private let key = Access.hostKey ?? ""
@@ -46,15 +49,15 @@ final class Monitor: ObservableObject {
     @Published var sources = [MacNode]()
     @Published var grants = Set(UserDefaults.standard.stringArray(forKey:"lanViewerCertificates") ?? [])
     @Published var selected: MacNode?
-    @Published var networkStatus = "正在发现局域网中的 Mac"
+    @Published var networkStatus: LocalizedMessage = "正在发现局域网中的 Mac"
     private(set) var firstLocalAt: Double?
     private var installerTarget: String? = {
         let args=CommandLine.arguments
         guard let i=args.firstIndex(of:"--verify-peer"), args.indices.contains(i+1) else {return nil}
         return args[i+1]
     }()
-    var targetName: String { selected?.displayName ?? (onHost ? "M5 Ultra · 本机" : "本机") }
-    var shortName: String { selected.map { $0.short } ?? (onHost ? "M5" : "本机") }
+    var targetName: String { selected?.displayName ?? (onHost ? L("M5 Ultra · 本机") : L("本机")) }
+    var shortName: String { selected.map { $0.short } ?? (onHost ? "M5" : L("本机")) }
     var dashboard: URL? { selected == nil && onHost ? local : nil }
     func begin() {
         updatePermission()
@@ -68,7 +71,7 @@ final class Monitor: ObservableObject {
                 service.start()
                 if let cached {service.publish(cached)}
                 await installConnection()
-            } catch {networkStatus=error.localizedDescription}
+            } catch {networkStatus = .verbatim(error.localizedDescription)}
         }
         Task {
             while !Task.isCancelled {
@@ -116,15 +119,15 @@ final class Monitor: ObservableObject {
     }
     var deviceMark:String {lan.map{String($0.identity.id.prefix(10)).uppercased()} ?? "…"}
     func enterIP() {
-        let a=NSAlert();a.messageText="通过局域网 IP 连接";a.informativeText="输入对方 Mac 的 IPv4 地址。设备主人可以在菜单栏授权查看。"
-        let box=NSTextField(frame:NSRect(x:0,y:0,width:260,height:25));box.placeholderString="对方 Mac 的局域网 IPv4 地址"
-        a.accessoryView=box;a.addButton(withTitle:"连接");a.addButton(withTitle:"取消");a.window.initialFirstResponder=box
+        let a=NSAlert();a.messageText=L("通过局域网 IP 连接");a.informativeText=L("输入对方 Mac 的 IPv4 地址。设备主人可以在菜单栏授权查看。")
+        let box=NSTextField(frame:NSRect(x:0,y:0,width:260,height:25));box.placeholderString=L("对方 Mac 的局域网 IPv4 地址")
+        a.accessoryView=box;a.addButton(withTitle:L("连接"));a.addButton(withTitle:L("取消"));a.window.initialFirstResponder=box
         NSApp.activate(ignoringOtherApps:true)
         guard a.runModal() == .alertFirstButtonReturn,let lan else{return}
         let ip=box.stringValue.trimmingCharacters(in:.whitespacesAndNewlines)
         Task {
             do {let peer=try await lan.connect(ip:ip);select(peer)}
-            catch {let m=NSAlert();m.messageText="局域网连接未完成";m.informativeText=error.localizedDescription;m.runModal()}
+            catch {let m=NSAlert();m.messageText=L("局域网连接未完成");m.informativeText=error.localizedDescription;m.runModal()}
         }
     }
     private struct Setup:Decodable {let ip,pin,ticket:String}
@@ -186,7 +189,7 @@ final class Monitor: ObservableObject {
         online=false;snap=nil;hardware=nil;alarms=[];rules=AlertRules()
         status=selected == nil ? "采样停更" : "已离线或共享已关闭"
         if failSince == nil {failSince=Date()}
-        if Date().timeIntervalSince(failSince!)>=30 {announce([Alarm(id:"offline",title:targetName+" 监控已离线",level:2,delay:0)])}
+        if Date().timeIntervalSince(failSince!)>=30 {announce([Alarm(id:"offline",title:"\(targetName) 监控已离线",level:2,delay:0)])}
     }
     private func announce(_ items: [Alarm]) {
         let now = Date()
@@ -197,8 +200,8 @@ final class Monitor: ObservableObject {
         guard notifications, let top = fresh.first else { return }
         for a in fresh { sent[a.id] = now }
         let n = UNMutableNotificationContent()
-        n.title = targetName + " · " + top.title
-        n.body = top.id == "offline" ? "无法取得新的资源采样。" : "打开「M5 资源浮窗」查看最新采样与高占用进程。"
+        n.title = targetName + " · " + L(top.title)
+        n.body = top.id == "offline" ? L("无法取得新的资源采样。") : L("打开「M5 资源浮窗」查看最新采样与高占用进程。")
         n.sound = .default
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "M5Pulse."+top.id,content:n,trigger:nil))
     }
@@ -229,9 +232,9 @@ final class Monitor: ObservableObject {
                 let plan = try await api.prepare(row, key)
                 let alert = NSAlert()
                 alert.alertStyle = .warning
-                alert.messageText = "处理 M5 Ultra 上的 \(plan.name)？"
-                alert.informativeText = "PID \(plan.pid)   ·   采样时占用 \(gibText(row.ram)) GiB\n请求退出会发送退出信号。强制结束会立即中断该进程及其正在处理的任务。"
-                alert.addButton(withTitle:"取消"); alert.addButton(withTitle:"请求退出"); alert.addButton(withTitle:"强制结束")
+                alert.messageText = L("处理 M5 Ultra 上的 \(plan.name)？")
+                alert.informativeText = L("PID \(plan.pid)   ·   采样时占用 \(gibText(row.ram)) GiB\n请求退出会发送退出信号。强制结束会立即中断该进程及其正在处理的任务。")
+                alert.addButton(withTitle:L("取消")); alert.addButton(withTitle:L("请求退出")); alert.addButton(withTitle:L("强制结束"))
                 alert.buttons.last?.hasDestructiveAction = true
                 NSApp.activate(ignoringOtherApps: true)
                 alert.window.level = .floating
@@ -243,7 +246,7 @@ final class Monitor: ObservableObject {
                 }
                 try await api.stop(plan, force: choice == .alertThirdButtonReturn, key: key)
                 note = "已向 \(plan.name)（\(plan.pid)）发送信号"
-            } catch { note = error.localizedDescription }
+            } catch { note = .verbatim(error.localizedDescription) }
         }
     }
 }

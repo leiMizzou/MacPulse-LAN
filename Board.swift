@@ -49,7 +49,7 @@ struct Board: View {
     var p: Palette { Palette(resolved) }
     var level: Int { m.alarms.first?.level ?? 0 }
     var stateColor: Color { !m.online ? p.muted : level >= 3 ? p.danger : level > 0 ? p.warn : p.ram }
-    var pressure: String { ["normal":"正常","warning":"偏高","critical":"严重"][m.snap?.sample.pressure ?? ""] ?? "未知" }
+    var pressure: String { ["normal":L("正常"),"warning":L("偏高"),"critical":L("严重")][m.snap?.sample.pressure ?? ""] ?? L("未知") }
 
     var body: some View {
         VStack(alignment:.leading,spacing:0) {
@@ -62,6 +62,7 @@ struct Board: View {
         }
         .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
         .background(p.background).foregroundStyle(p.ink).tint(p.ram)
+        .environment(\.locale, L10n.locale)
         .environment(\.colorScheme, resolved.isDark ? .dark : .light)
     }
     var header: some View {
@@ -70,28 +71,28 @@ struct Board: View {
             Image(systemName:"waveform.path.ecg").font(.system(size:15,weight:.semibold))
                 .frame(width:28,height:28).foregroundStyle(p.ram).background(p.ram.opacity(0.12),in:RoundedRectangle(cornerRadius:8))
             Menu {
-                Button("本机 · "+LocalFeed.name) {m.select(nil)}
-                ForEach(m.sources) { peer in Button(peer.displayName+(peer.allowed ? "" : "（待对方授权）")) {m.select(peer)} }
+                Button(L("本机 · ")+LocalFeed.name) {m.select(nil)}
+                ForEach(m.sources) { peer in Button(peer.displayName+(peer.allowed ? "" : L("（待对方授权）"))) {m.select(peer)} }
                 Divider()
-                Button("通过局域网 IP 连接…") {m.enterIP()}
-                Button("刷新局域网设备") {m.refreshPeers()}
+                Button(L("通过局域网 IP 连接…")) {m.enterIP()}
+                Button(L("刷新局域网设备")) {m.refreshPeers()}
             } label: {
                 Text(m.targetName).lineLimit(1).truncationMode(.tail)
                     .font(.system(size:15,weight:.semibold,design:.rounded))
-            }.menuStyle(.borderlessButton).fixedSize(horizontal:false,vertical:true).help("切换监控对象")
+            }.menuStyle(.borderlessButton).fixedSize(horizontal:false,vertical:true).help(L("切换监控对象"))
             Circle().fill(stateColor).frame(width:6,height:6)
-            Text(m.status).font(.system(size:11,weight:.medium)).foregroundStyle(p.muted)
+            Text(L(m.status)).font(.system(size:11,weight:.medium)).foregroundStyle(p.muted)
             Spacer(minLength:4)
             }
             .background { if m.pinned { PanelDragArea().accessibilityHidden(true) } }
             Menu {
-                Picker("外观",selection:$m.skin) {
+                Picker(L("外观"),selection:$m.skin) {
                     ForEach(Skin.allCases,id:\.self) { skin in Label(skin.title,systemImage:skin.symbol).tag(skin) }
                 }.pickerStyle(.inline)
             } label: { Image(systemName:"paintpalette").frame(width:24,height:24) }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("外观 · "+m.skin.title).accessibilityLabel("选择外观")
-            smallButton(m.pinned ? "pin.fill" : "pin", m.pinned ? "取消固定，返回菜单栏面板" : "固定为桌面浮窗") { m.togglePin?() }
-            smallButton("menubar.arrow.up.rectangle","收进菜单栏") { m.tuckAway?() }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help(L("外观 · ")+m.skin.title).accessibilityLabel(L("选择外观"))
+            smallButton(m.pinned ? "pin.fill" : "pin", m.pinned ? L("取消固定，返回菜单栏面板") : L("固定为桌面浮窗")) { m.togglePin?() }
+            smallButton("menubar.arrow.up.rectangle",L("收进菜单栏")) { m.tuckAway?() }
         }.padding(.horizontal,15).frame(height:51)
     }
     func smallButton(_ symbol:String,_ label:String,action:@escaping()->Void) -> some View {
@@ -107,12 +108,12 @@ struct Board: View {
         return HStack(spacing:6) {
             metric("CPU",s?.cpu.map {String(Int($0.rounded()))} ?? "—","%",p.cpu,samples.map{TracePoint(at:$0.at,value:$0.cpu)})
             metric("GPU",s?.gpu.map {String(Int($0.rounded()))} ?? "—","%",p.gpu,samples.map{TracePoint(at:$0.at,value:$0.gpu)})
-            metric("统一内存",s.map {String(Int(($0.memoryUsed/gib).rounded()))} ?? "—","GiB",p.ram,
+            metric(L("统一内存"),s.map {String(Int(($0.memoryUsed/gib).rounded()))} ?? "—","GiB",p.ram,
                    samples.map{TracePoint(at:$0.at,value:$0.memoryTotal>0 ? 100*$0.memoryUsed/$0.memoryTotal : nil)})
-            .help(s.map{"已用 "+gibText($0.memoryUsed)+" / "+gibText($0.memoryTotal)+" GiB"} ?? "等待采样")
-            metric("整机估算",m.hardware?.sys_power.map {String(Int($0.rounded()))} ?? "—","W",p.watts,
+            .help(s.map{L("已用 \(gibText($0.memoryUsed)) / \(gibText($0.memoryTotal)) GiB")} ?? L("等待采样"))
+            metric(L("整机估算"),m.hardware?.sys_power.map {String(Int($0.rounded()))} ?? "—","W",p.watts,
                    (m.hardware?.trend ?? []).map { TracePoint(at:$0.at,value:$0.value.map { $0/powerScale*100 }) })
-                .help("整机功率估算 · 最近 90 秒，纵轴随采样范围调整")
+                .help(L("整机功率估算 · 最近 90 秒，纵轴随采样范围调整"))
         }.padding(.horizontal,12).opacity(m.online ? 1 : 0.64)
     }
     func metric(_ label:String,_ value:String,_ unit:String,_ tint:Color,_ points:[TracePoint]) -> some View {
@@ -126,42 +127,42 @@ struct Board: View {
         }.padding(.horizontal,7).padding(.vertical,9).frame(maxWidth:.infinity,alignment:.leading)
             .background(p.surface,in:RoundedRectangle(cornerRadius:10))
             .overlay(RoundedRectangle(cornerRadius:10).strokeBorder(p.line,lineWidth:0.75))
-            .accessibilityElement(children:.combine).help(label+" · 最近 90 秒")
+            .accessibilityElement(children:.combine).help(label+L(" · 最近 90 秒"))
     }
     var statusRow: some View {
-        let text = !m.online ? (m.snap == nil ? "等待首次采样" : "显示上次采样") : m.alarms.first?.title ?? "内存压力"+pressure
+        let text = !m.online ? (m.snap == nil ? L("等待首次采样") : L("显示上次采样")) : m.alarms.first.map { L($0.title) } ?? L("内存压力")+pressure
         return VStack(spacing:0) {
             HStack(spacing:6) {
                 Image(systemName: !m.online ? "antenna.radiowaves.left.and.right.slash" : level>0 ? "exclamationmark.triangle.fill" : "checkmark.circle")
                     .foregroundStyle(stateColor)
                 Text(text).lineLimit(1).truncationMode(.middle).help(text)
                 Spacer(minLength:4)
-                if let d=m.snap?.sample.time { Text(d.formatted(date:.omitted,time:.standard)).font(.system(size:10)).monospacedDigit().foregroundStyle(p.muted) }
+                if let d=m.snap?.sample.time { Text(d.formatted(.dateTime.hour().minute().second().locale(L10n.locale))).font(.system(size:10)).monospacedDigit().foregroundStyle(p.muted) }
             }.font(.system(size:11,weight:.medium)).frame(height:31).padding(.horizontal,16)
             Rectangle().fill(p.line).frame(height:1)
             Button { m.detail.toggle() } label: {
-                HStack { Label("资源与进程",systemImage:"list.bullet");Spacer(); Image(systemName:m.detail ? "chevron.up" : "chevron.down") }
+                HStack { Label(L("资源与进程"),systemImage:"list.bullet");Spacer(); Image(systemName:m.detail ? "chevron.up" : "chevron.down") }
                     .font(.system(size:11,weight:.semibold)).foregroundStyle(p.muted).padding(.horizontal,16).frame(height:28).contentShape(Rectangle())
-            }.buttonStyle(.plain).accessibilityLabel(m.detail ? "收起资源与进程" : "展开资源与进程")
+            }.buttonStyle(.plain).accessibilityLabel(m.detail ? L("收起资源与进程") : L("展开资源与进程"))
         }
     }
     var detail: some View {
         VStack(alignment:.leading,spacing:8) {
-            Picker("详情",selection:$m.section) {
-                Text("设备").tag("设备"); Text("进程").tag("进程"); Text("记录").tag("记录")
+            Picker(L("详情"),selection:$m.section) {
+                Text(L("设备")).tag("device"); Text(L("进程")).tag("processes"); Text(L("记录")).tag("history")
             }.pickerStyle(.segmented).labelsHidden().padding(.top,4)
             if !m.alarms.dropFirst().isEmpty {
-                Text(m.alarms.dropFirst().map(\.title).joined(separator:" · ")).font(.caption).foregroundStyle(p.warn).lineLimit(2)
+                Text(m.alarms.dropFirst().map { L($0.title) }.joined(separator:" · ")).font(.caption).foregroundStyle(p.warn).lineLimit(2)
             }
-            if m.section == "设备" {
+            if m.section == "device" {
                 device
-            } else if m.section == "记录" {
+            } else if m.section == "history" {
                 journal
             } else {
             HStack {
-                Text("高占用进程").font(.system(size:13,weight:.semibold))
+                Text(L("高占用进程")).font(.system(size:13,weight:.semibold))
                 Spacer()
-                Picker("进程排序",selection:$m.cpuSort) {Text("内存").tag(false);Text("CPU").tag(true)}
+                Picker(L("进程排序"),selection:$m.cpuSort) {Text(L("内存")).tag(false);Text("CPU").tag(true)}
                     .pickerStyle(.segmented).labelsHidden().frame(width:108).controlSize(.small)
             }
             ScrollView {
@@ -177,19 +178,19 @@ struct Board: View {
                             }
                             Spacer(minLength:3)
                             Text(m.cpuSort ? percent(row.cpu) : gibText(row.ram)+" GiB").font(.system(size:11,weight:.medium)).monospacedDigit()
-                            if row.actionable { Button("管理"){m.manage(row)}.controlSize(.small).disabled(!m.online || m.busy) }
-                            else { Image(systemName:"lock").font(.caption).frame(width:37).foregroundStyle(p.muted).help("受保护的进程") }
+                            if row.actionable { Button(L("管理")){m.manage(row)}.controlSize(.small).disabled(!m.online || m.busy) }
+                            else { Image(systemName:"lock").font(.caption).frame(width:37).foregroundStyle(p.muted).help(L("受保护的进程")) }
                         }.padding(.horizontal,9).frame(height:36)
                         Rectangle().fill(p.line).frame(height:0.6)
                     }
                 }
             }.frame(maxWidth:.infinity).background(p.surface,in:RoundedRectangle(cornerRadius:8)).clipShape(RoundedRectangle(cornerRadius:8))
             }
-            if !m.note.isEmpty {Text(m.note).font(.caption).foregroundStyle(p.warn).lineLimit(2)}
+            if !m.note.key.isEmpty {Text(L(m.note)).font(.caption).foregroundStyle(p.warn).lineLimit(2)}
             HStack {
-                Button(m.notifications ? "通知已开启" : "启用通知") {m.enableNotifications()}.disabled(m.notifications)
+                Button(m.notifications ? L("通知已开启") : L("启用通知")) {m.enableNotifications()}.disabled(m.notifications)
                 Spacer()
-                if let url=m.dashboard {Button("完整面板 ↗"){NSWorkspace.shared.open(url)}}
+                if let url=m.dashboard {Button(L("完整面板 ↗")){NSWorkspace.shared.open(url)}}
             }.controlSize(.small)
         }.padding(.horizontal,14).padding(.bottom,12)
     }
@@ -209,39 +210,39 @@ struct Board: View {
     }
     var device: some View {
         let h=m.online ? m.hardware : nil, s=m.snap?.sample
-        let temps = [("CPU 均温",amount(h?.cpuTemp,"°C")),("GPU 均温",amount(h?.gpuTemp,"°C"))]
-        let fans = (h?.fans ?? []).enumerated().map { ("风扇 "+String($0.offset+1),String($0.element)+" RPM") }
-        let thermal=["normal":"正常","fair":"略高","serious":"偏高","critical":"严重"][s?.thermal ?? ""] ?? "未知"
+        let temps = [(L("CPU 均温"),amount(h?.cpuTemp,"°C")),(L("GPU 均温"),amount(h?.gpuTemp,"°C"))]
+        let fans = (h?.fans ?? []).enumerated().map { (L("风扇 ")+String($0.offset+1),String($0.element)+" RPM") }
+        let thermal=["normal":L("正常"),"fair":L("略高"),"serious":L("偏高"),"critical":L("严重")][s?.thermal ?? ""] ?? L("未知")
         var swapDelta:Double?
         if let s, let before=m.snap?.history?.last(where: { $0.at <= s.at-300_000 }), s.at-before.at<315_000 {
             swapDelta=(s.swap-before.swap)/gib
         }
         return ScrollView {
             VStack(alignment:.leading,spacing:5) {
-                band("散热 · "+thermal,"thermometer.medium",temps+fans)
-                band("芯片与部件功率","bolt",[
-                    ("芯片估算",amount(h?.chip_power," W")),("CPU",amount(h?.cpu_power," W")),("GPU",amount(h?.gpu_power," W")),
-                    ("内存",amount(h?.ram_power," W")),("ANE",amount(h?.ane_power," W"))])
-                band("内存与存储","internaldrive",[("交换",s.map{gibText($0.swap)+" GiB"} ?? "—"),
-                    ("5 分钟变化",swapDelta.map{String(format:"%+.2f GiB",$0)} ?? "—"),
-                    ("压缩",s.map{gibText($0.compressed)+" GiB"} ?? "—"),("磁盘可用",s.map{String(Int($0.storageFree/gib))+" GiB"} ?? "—")])
-                band("磁盘与网络","arrow.up.arrow.down",[("磁盘读",rate(s?.diskRead)),("磁盘写",rate(s?.diskWrite)),
-                    ("网络收",rate(s?.netIn)),("网络发",rate(s?.netOut))])
-                if let up=m.snap?.uptime { Text("已开机 "+String(Int(up)/86400)+" 天 "+String(Int(up)/3600%24)+" 小时").font(.caption).foregroundStyle(p.muted) }
-                if m.online && h==nil {Text("当前没有可用的硬件传感器读数").font(.caption).foregroundStyle(p.muted)}
+                band(L("散热 · ")+thermal,"thermometer.medium",temps+fans)
+                band(L("芯片与部件功率"),"bolt",[
+                    (L("芯片估算"),amount(h?.chip_power," W")),("CPU",amount(h?.cpu_power," W")),("GPU",amount(h?.gpu_power," W")),
+                    (L("内存"),amount(h?.ram_power," W")),("ANE",amount(h?.ane_power," W"))])
+                band(L("内存与存储"),"internaldrive",[(L("交换"),s.map{gibText($0.swap)+" GiB"} ?? "—"),
+                    (L("5 分钟变化"),swapDelta.map{String(format:"%+.2f GiB",$0)} ?? "—"),
+                    (L("压缩"),s.map{gibText($0.compressed)+" GiB"} ?? "—"),(L("磁盘可用"),s.map{String(Int($0.storageFree/gib))+" GiB"} ?? "—")])
+                band(L("磁盘与网络"),"arrow.up.arrow.down",[(L("磁盘读"),rate(s?.diskRead)),(L("磁盘写"),rate(s?.diskWrite)),
+                    (L("网络收"),rate(s?.netIn)),(L("网络发"),rate(s?.netOut))])
+                if let up=m.snap?.uptime { Text(L("已开机 \(Int(up)/86400) 天 \(Int(up)/3600%24) 小时")).font(.caption).foregroundStyle(p.muted) }
+                if m.online && h==nil {Text(L("当前没有可用的硬件传感器读数")).font(.caption).foregroundStyle(p.muted)}
             }
         }
     }
     func entry(_ e:Hardware.Entry) -> some View {
         VStack(alignment:.leading,spacing:4) {
             HStack {
-                Text(Date(timeIntervalSince1970:e.at/1000).formatted(date:.abbreviated,time:.standard))
+                Text(Date(timeIntervalSince1970:e.at/1000).formatted(.dateTime.year().month().day().hour().minute().second().locale(L10n.locale)))
                 Spacer()
                 Text(amount(e.watts," W")).fontWeight(.semibold)
             }
-            Text("内存 "+(e.memoryUsed.map{gibText($0)+" GiB"} ?? "—")+"   ·   GPU "+amount(e.gpuTemp,"°C"))
+            Text(L("内存 ")+(e.memoryUsed.map{gibText($0)+" GiB"} ?? "—")+"   ·   GPU "+amount(e.gpuTemp,"°C"))
             if let proc=e.top.first {
-                Text("占用最高  "+proc.name+"  ·  PID "+String(proc.pid)+"  ·  "+gibText(proc.ram)+" GiB")
+                Text(L("占用最高  \(proc.name)  ·  PID \(proc.pid)  ·  \(gibText(proc.ram)) GiB"))
                     .lineLimit(1).truncationMode(.middle).help(proc.name)
             }
         }.font(.caption).foregroundStyle(p.ink).padding(8).frame(maxWidth:.infinity,alignment:.leading)
@@ -250,10 +251,10 @@ struct Board: View {
     var journal: some View {
         ScrollView {
             VStack(alignment:.leading,spacing:6) {
-                if let previous=m.hardware?.previous {Text("上次开机最后采样").font(.headline);entry(previous)}
-                Text("最近采样 · 每 5 分钟展示一条").font(.caption).foregroundStyle(p.muted)
+                if let previous=m.hardware?.previous {Text(L("上次开机最后采样")).font(.headline);entry(previous)}
+                Text(L("最近采样 · 每 5 分钟展示一条")).font(.caption).foregroundStyle(p.muted)
                 ForEach(m.hardware?.recent ?? [],id:\.at) { e in entry(e) }
-                if m.hardware?.recent.isEmpty != false {Text("等待设备提供记录").font(.callout)}
+                if m.hardware?.recent.isEmpty != false {Text(L("等待设备提供记录")).font(.callout)}
             }.frame(maxWidth:.infinity,alignment:.leading)
         }
     }

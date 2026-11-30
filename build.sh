@@ -15,12 +15,13 @@ for arch in arm64 x86_64; do
     target="$arch-apple-macos14.0"
     xcrun clang -O2 -target "$target" -isysroot "$sdk" -c Transport.c -o "$tmp/$arch.o"
     xcrun swiftc -sdk "$sdk" -import-objc-header Transport.h "$tmp/$arch.o" -lcurl -O -swift-version 5 -target "$target" \
-        Monitor.swift Appearance.swift Window.swift Board.swift LocalFeed.swift LANIdentity.swift Peer.swift MenuCheck.swift Main.swift \
+        Localization.swift Monitor.swift Appearance.swift Window.swift Board.swift LocalFeed.swift LANIdentity.swift Peer.swift MenuCheck.swift Main.swift \
         -o "$tmp/$arch"
 done
 lipo -create "$tmp/arm64" "$tmp/x86_64" -output "$stage/Contents/MacOS/M5PulseFloat"
 cp Info.plist "$stage/Contents/Info.plist"
 cp LICENSE "$stage/Contents/Resources/LICENSE"
+ditto Resources "$stage/Contents/Resources"
 sensor=${MACMON_BIN:-$(command -v macmon || true)}
 if [[ -n "$sensor" ]]; then
     [[ -x "$sensor" ]] && lipo -verify_arch arm64 "$sensor" || { echo 'MACMON_BIN must name an executable arm64 macmon binary.' >&2; exit 1; }

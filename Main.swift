@@ -34,7 +34,7 @@ final class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterD
         UNUserNotificationCenter.current().delegate = self
         let rect = NSRect(origin:.zero,size:monitor.panelSize)
         panel = FloatPanel(contentRect:rect,styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
-        panel.title="M5 资源浮窗"; panel.level = .floating; panel.isFloatingPanel=true; panel.isReleasedWhenClosed=false
+        panel.title=L("M5 资源浮窗"); panel.level = .floating; panel.isFloatingPanel=true; panel.isReleasedWhenClosed=false
         panel.isOpaque=false;panel.backgroundColor = .clear;panel.hasShadow=true
         panel.isMovableByWindowBackground=true;panel.hidesOnDeactivate=false
         panel.collectionBehavior=[.canJoinAllSpaces,.fullScreenAuxiliary]
@@ -51,7 +51,7 @@ final class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterD
         statusItem=NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
         if let button=statusItem.button {
             button.target=self;button.action=#selector(statusClick(_:));button.sendAction(on:[.leftMouseUp,.rightMouseUp])
-            button.setAccessibilityLabel("Mac 资源监控")
+            button.setAccessibilityLabel(L("Mac 资源监控"))
         }
         stateObserver=monitor.objectWillChange.receive(on:RunLoop.main).sink { [weak self] _ in self?.updateStatusItem() }
         updateStatusItem();applyAppearance();resize()
@@ -75,6 +75,7 @@ final class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterD
         if day != monitor.daylight { monitor.daylight=day;applyAppearance() }
     }
     func applyAppearance() {
+        if panel != nil { panel.title = L("M5 资源浮窗"); updateStatusItem(); resize() }
         let chosen=monitor.skin
         let appearance: NSAppearance? = chosen == .system ? nil :
             NSAppearance(named: chosen.resolved(daylight:monitor.daylight,darkSystem:false).isDark ? .darkAqua : .aqua)
@@ -83,19 +84,19 @@ final class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterD
     func updateStatusItem() {
         guard let button=statusItem?.button else {return}
         let symbol:String
-        if !monitor.online && monitor.status != "正在连接" {symbol="bolt.slash"}
+        if !monitor.online && monitor.status.key != "正在连接" {symbol="bolt.slash"}
         else if !monitor.alarms.isEmpty {symbol="exclamationmark.triangle.fill"}
         else {symbol="waveform.path.ecg"}
         if symbol != iconSymbol {
-            let icon=NSImage(systemSymbolName:symbol,accessibilityDescription:"Mac 资源监控")
+            let icon=NSImage(systemSymbolName:symbol,accessibilityDescription:L("Mac 资源监控"))
             icon?.isTemplate=true;button.image=icon;iconSymbol=symbol
         }
-        var tip=monitor.targetName+" · "+monitor.status
-        if monitor.online, let s=monitor.snap?.sample {tip+="\nCPU "+percent(s.cpu)+"   GPU "+percent(s.gpu)+"   内存 "+gibText(s.memoryUsed)+" GiB"}
+        var tip=monitor.targetName+" · "+L(monitor.status)
+        if monitor.online, let s=monitor.snap?.sample {tip+=L("\nCPU \(percent(s.cpu))   GPU \(percent(s.gpu))   内存 \(gibText(s.memoryUsed)) GiB")}
         let live = monitor.online ? monitor.hardware.flatMap {
             abs(Date(timeIntervalSince1970: $0.at / 1000).timeIntervalSinceNow) <= 20 ? $0 : nil
         } : nil
-        var title = monitor.shortName + " · " + (monitor.online ? "等待传感器" : monitor.status)
+        var title = monitor.shortName + " · " + (monitor.online ? L("等待传感器") : L(monitor.status))
         if monitor.online, live == nil, let s=monitor.snap?.sample {title=monitor.shortName+"  CPU "+percent(s.cpu)+"  "+gibText(s.memoryUsed)+" GiB"}
         if let h = live {
             func rounded(_ value: Double?) -> String {
@@ -105,10 +106,10 @@ final class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterD
             let cpu = rounded(h.cpuTemp), gpu = rounded(h.gpuTemp)
             let fans = h.fans.isEmpty ? "—" : h.fans.map(String.init).joined(separator: "/")
             title = monitor.shortName + "  " + watts + " W  " + cpu + "°/" + gpu + "°  " + fans + " RPM"
-            tip += "\n整机估算 " + watts + " W   CPU " + cpu + " °C   GPU " + gpu + " °C"
-            tip += "\n风扇 " + fans + " RPM"
+            tip += L("\n整机估算 \(watts) W   CPU \(cpu) °C   GPU \(gpu) °C")
+            tip += L("\n风扇 \(fans) RPM")
         }
-        if let alarm=monitor.alarms.first {tip+="\n"+alarm.title}
+        if let alarm=monitor.alarms.first {tip+="\n"+L(alarm.title)}
         statusItem.length = showsReadings ? NSStatusItem.variableLength : NSStatusItem.squareLength
         button.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
         button.imagePosition = showsReadings ? .imageLeading : .imageOnly
@@ -171,40 +172,51 @@ final class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterD
     }
     func makeMenu()->NSMenu {
         let menu=NSMenu()
-        if panel.isVisible || popover.isShown {_ = add(menu,"收进菜单栏",#selector(hideAll))}
-        else {_ = add(menu,"打开资源面板",#selector(showPanel))}
-        _ = add(menu,monitor.pinned ? "取消固定" : "固定为桌面浮窗",#selector(togglePin))
-        add(menu,"菜单栏显示传感器读数",#selector(toggleReadings)).state = showsReadings ? .on : .off
-        let targets=NSMenu(), source=NSMenuItem(title:"监控对象",action:nil,keyEquivalent:"")
-        add(targets,"本机 · "+LocalFeed.name,#selector(chooseMac(_:))).state=monitor.selected == nil ? .on : .off
+        if panel.isVisible || popover.isShown {_ = add(menu,L("收进菜单栏"),#selector(hideAll))}
+        else {_ = add(menu,L("打开资源面板"),#selector(showPanel))}
+        _ = add(menu,monitor.pinned ? L("取消固定") : L("固定为桌面浮窗"),#selector(togglePin))
+        add(menu,L("菜单栏显示传感器读数"),#selector(toggleReadings)).state = showsReadings ? .on : .off
+        let targets=NSMenu(), source=NSMenuItem(title:L("监控对象"),action:nil,keyEquivalent:"")
+        add(targets,L("本机 · ")+LocalFeed.name,#selector(chooseMac(_:))).state=monitor.selected == nil ? .on : .off
         for peer in monitor.sources {
-            let i=add(targets,peer.displayName+(peer.allowed ? "" : "（待对方授权）"),#selector(chooseMac(_:)));i.representedObject=peer;i.state=monitor.selected?.id==peer.id ? .on : .off
+            let i=add(targets,peer.displayName+(peer.allowed ? "" : L("（待对方授权）")),#selector(chooseMac(_:)));i.representedObject=peer;i.state=monitor.selected?.id==peer.id ? .on : .off
         }
-        targets.addItem(.separator());_ = add(targets,"通过局域网 IP 连接…",#selector(connectIP));_ = add(targets,"刷新局域网设备",#selector(refreshPeers))
+        targets.addItem(.separator());_ = add(targets,L("通过局域网 IP 连接…"),#selector(connectIP));_ = add(targets,L("刷新局域网设备"),#selector(refreshPeers))
         source.submenu=targets;menu.addItem(source)
-        let viewers=NSMenu(), sharing=NSMenuItem(title:"允许哪些 Mac 查看本机",action:nil,keyEquivalent:"")
-        viewers.addItem(withTitle:monitor.networkStatus,action:nil,keyEquivalent:"")
-        viewers.addItem(withTitle:"本机指纹 "+monitor.deviceMark,action:nil,keyEquivalent:"")
+        let viewers=NSMenu(), sharing=NSMenuItem(title:L("允许哪些 Mac 查看本机"),action:nil,keyEquivalent:"")
+        viewers.addItem(withTitle:L(monitor.networkStatus),action:nil,keyEquivalent:"")
+        viewers.addItem(withTitle:L("本机指纹 ")+monitor.deviceMark,action:nil,keyEquivalent:"")
         viewers.addItem(.separator())
         for peer in monitor.peers {
             let i=add(viewers,peer.name+" · "+peer.mark,#selector(changeGrant(_:)))
             i.representedObject=peer;i.state=monitor.grants.contains(peer.id) ? .on : .off
         }
-        if !monitor.grants.isEmpty {viewers.addItem(.separator());_ = add(viewers,"撤销全部查看授权",#selector(stopSharing))}
+        if !monitor.grants.isEmpty {viewers.addItem(.separator());_ = add(viewers,L("撤销全部查看授权"),#selector(stopSharing))}
         sharing.submenu=viewers;menu.addItem(sharing);menu.addItem(.separator())
-        let theme=NSMenuItem(title:"外观",action:nil,keyEquivalent:"");let skins=NSMenu()
+        let theme=NSMenuItem(title:L("外观"),action:nil,keyEquivalent:"");let skins=NSMenu()
         for skin in Skin.allCases {
             if skin == .porcelain {skins.addItem(.separator())}
             let item=add(skins,skin.title,#selector(selectSkin(_:)));item.representedObject=skin.rawValue
             item.image=NSImage(systemSymbolName:skin.symbol,accessibilityDescription:nil)
             item.state=skin == monitor.skin ? .on : .off
         }
+        let languages = NSMenu(), languageItem = NSMenuItem(title: L("语言"), action: nil, keyEquivalent: "")
+        for language in AppLanguage.allCases {
+            let item = add(languages, language.title, #selector(selectLanguage(_:)))
+            item.representedObject = language.rawValue
+            item.state = monitor.language == language ? .on : .off
+        }
+        languageItem.submenu = languages; menu.addItem(languageItem)
         theme.submenu=skins;menu.addItem(theme);menu.addItem(.separator())
-        _ = add(menu,"启用系统通知",#selector(enableAlerts))
-        if monitor.onHost {_ = add(menu,"复制 M5 管理面板访问码",#selector(copyDashboardCode))}
+        _ = add(menu,L("启用系统通知"),#selector(enableAlerts))
+        if monitor.onHost {_ = add(menu,L("复制 M5 管理面板访问码"),#selector(copyDashboardCode))}
 
-        add(menu,"登录时打开",#selector(toggleLogin)).state = SMAppService.mainApp.status == .enabled ? .on : .off
-        menu.addItem(.separator());_ = add(menu,"退出浮窗",#selector(quit));return menu
+        add(menu,L("登录时打开"),#selector(toggleLogin)).state = SMAppService.mainApp.status == .enabled ? .on : .off
+        menu.addItem(.separator());_ = add(menu,L("退出浮窗"),#selector(quit));return menu
+    }
+    @objc func selectLanguage(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let language = AppLanguage(rawValue: raw) else { return }
+        monitor.language = language
     }
     @objc func selectSkin(_ sender:NSMenuItem) {
         if let id=sender.representedObject as? String, let skin=Skin(rawValue:id) {monitor.skin=skin}
@@ -231,7 +243,7 @@ final class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterD
                 if SMAppService.mainApp.status == .enabled { try await SMAppService.mainApp.unregister() }
                 else { try SMAppService.mainApp.register() }
                 if SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
-            } catch { monitor.note = "登录项设置失败：" + error.localizedDescription; monitor.detail = true; showPanel() }
+            } catch { monitor.note = "登录项设置失败：\(error.localizedDescription)"; monitor.detail = true; showPanel() }
         }
     }
     func applicationShouldHandleReopen(_ sender:NSApplication,hasVisibleWindows flag:Bool)->Bool { showPanel();return false }
@@ -247,7 +259,7 @@ final class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterD
 struct M5Pulse {
     @MainActor static func main() {
         if CommandLine.arguments.contains("--lan-id") {
-            do {print(try LANIdentity.load().id);exit(0)} catch {fputs("无法读取局域网身份\n",stderr);exit(1)}
+            do {print(try LANIdentity.load().id);exit(0)} catch {fputs(L("无法读取局域网身份\n"),stderr);exit(1)}
         }
         let app = NSApplication.shared
         let delegate = Delegate()

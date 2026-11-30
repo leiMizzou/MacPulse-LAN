@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "MacPulse LAN";
+"CFBundleName" = "MacPulse LAN";
+"NSLocalNetworkUsageDescription" = "Discover Macs on your local network and view resource readings over an encrypted connection after the device owner grants access.";

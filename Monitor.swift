@@ -45,12 +45,12 @@ struct Hardware: Codable {
 }
 struct Prepared: Decodable { let id, name: String; let pid: Int }
 enum PulseError: LocalizedError {
-    case code, stale, refused(String)
+    case code, stale, refused(LocalizedMessage)
     var errorDescription: String? {
         switch self {
-        case .code: return "访问码无效，请从 M5 Ultra 重新复制。"
-        case .stale: return "采样已停更"
-        case .refused(let text): return text
+        case .code: return L("访问码无效，请从 M5 Ultra 重新复制。")
+        case .stale: return L("采样已停更")
+        case .refused(let text): return L(text)
         }
     }
 }
@@ -76,7 +76,7 @@ final class API {
         if status == 401 || status == 403 && path == "snapshot" { throw PulseError.code }
         guard (200..<300).contains(status) else {
             let detail = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
-            throw PulseError.refused(detail ?? "请求未完成（HTTP \(status)）")
+            throw PulseError.refused(detail.map(LocalizedMessage.verbatim) ?? "请求未完成（HTTP \(status)）")
         }
         return data
     }
@@ -107,7 +107,8 @@ enum Access {
 
 }
 struct Alarm {
-    let id, title: String
+    let id: String
+    let title: LocalizedMessage
     let level: Int
     let delay: TimeInterval
 }
@@ -115,7 +116,7 @@ struct AlertRules {
     private var since: [String: Date] = [:]
     mutating func evaluate(_ s: Sample, _ rows: [ProcessRow]) -> [Alarm] {
         var candidates = [Alarm]()
-        func add(_ id: String, _ title: String, _ level: Int, _ delay: TimeInterval = 0) {
+        func add(_ id: String, _ title: LocalizedMessage, _ level: Int, _ delay: TimeInterval = 0) {
             candidates.append(Alarm(id: id, title: title, level: level, delay: delay))
         }
         if s.pressure == "critical" { add("mem-critical","内存压力严重",3) }

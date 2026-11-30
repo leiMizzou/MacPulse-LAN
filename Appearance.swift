@@ -4,12 +4,12 @@ enum Skin: String, CaseIterable {
     case dayNight, system, porcelain, graphite, fjord, pine
     var title: String {
         switch self {
-        case .dayNight: return "日夜自动"
-        case .system: return "跟随系统"
-        case .porcelain: return "瓷白"
-        case .graphite: return "墨黑"
-        case .fjord: return "雾蓝"
-        case .pine: return "松绿"
+        case .dayNight: return L("日夜自动")
+        case .system: return L("跟随系统")
+        case .porcelain: return L("瓷白")
+        case .graphite: return L("墨黑")
+        case .fjord: return L("雾蓝")
+        case .pine: return L("松绿")
         }
     }
     var symbol: String {
