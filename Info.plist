@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>local.macpulse.float</string>
+<key>CFBundleName</key><string>M5 资源浮窗</string>
+<key>CFBundleDisplayName</key><string>M5 资源浮窗</string>
+<key>CFBundleExecutable</key><string>M5PulseFloat</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+<key>CFBundleShortVersionString</key><string>3.0</string>
+<key>CFBundleVersion</key><string>5</string>
+<key>LSUIElement</key><true/>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>NSLocalNetworkUsageDescription</key><string>发现同一局域网中的 Mac，并在设备主人授权后通过加密连接查看资源读数。</string>
+<key>NSBonjourServices</key><array><string>_macpulse._tcp</string></array>
+</dict></plist>
