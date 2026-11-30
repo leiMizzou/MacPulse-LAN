@@ -2,7 +2,21 @@
 
 English · [简体中文](README.zh-CN.md)
 
-A macOS menu bar resource monitor with local monitoring and encrypted sharing between Macs on the same wired, Wi-Fi, or Thunderbolt LAN. The menu bar can show estimated system power, CPU/GPU temperatures, and fan speeds. Open the panel for trends, memory pressure, and high-usage processes, or pin it to the desktop.
+Monitor your Mac-based CI/CD runners and LLM reasoning stations from your development Mac. MacPulse LAN shows live CPU/GPU load, memory pressure, estimated power, temperatures, and fan speeds for the Mac you select on your local network. It also monitors the Mac you are working on.
+
+![MacPulse LAN showing a CI/CD runner and an LLM reasoning station](docs/images/macpulse-lan-x.png)
+
+Screenshots use the English interface with demo device names and telemetry. The panels illustrate different selected Macs.
+
+## LAN monitoring examples
+
+Switch between authorized Macs from the panel's device selector or the **Monitor** menu. Inspect high-usage processes on a runner while a build is running, or check GPU load, memory pressure, power and cooling on a reasoning station. Connections use device certificates over the local network.
+
+| LLM reasoning station | CI/CD runner |
+| --- | --- |
+| ![Remote LLM station hardware and cooling in dark appearance](docs/images/lan-llm-dark.png) | ![Remote CI runner process usage in light appearance](docs/images/lan-ci-processes.png) |
+
+[LLM station in light appearance](docs/images/lan-llm-light.png) · [Compact CI runner panel](docs/images/lan-ci-compact.png) · [1600 × 900 image for sharing](docs/images/macpulse-lan-x.png)
 
 ## Build and run
 

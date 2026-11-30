@@ -2,7 +2,21 @@
 
 [English](README.md) · 简体中文
 
-Mac 的菜单栏资源监控器。打开后先看本机；在同一个有线、Wi-Fi 或雷雳局域网中，每台 Mac 的主人可以单独授权其他设备查看本机。菜单栏可以直接显示整机估算功率、CPU/GPU 温度和风扇转速。点一下图标可查看趋势、内存压力和高占用进程，也可把面板固定在桌面。
+在开发机上查看局域网中运行 macOS 的 CI/CD runner、LLM reasoning station 等设备的实时性能。MacPulse LAN 可切换监控已授权的 Mac，查看 CPU/GPU 负载、内存压力、整机估算功率、温度与风扇转速，也可随时回到本机。
+
+![MacPulse LAN 局域网监控英文展示图](docs/images/macpulse-lan-x.png)
+
+截图使用英文界面、演示设备名与演示读数，展示切换到不同 Mac 时的面板。
+
+## 联网监控示例
+
+在顶部设备选择器或菜单栏的「监控对象」中切换设备。构建时可查看 CI/CD runner 的进程占用，推理时可查看 LLM 工作站的 GPU、内存、功率与散热。连接通过局域网设备证书授权。
+
+| LLM reasoning station | CI/CD runner |
+| --- | --- |
+| ![LLM 工作站的英文深色设备面板](docs/images/lan-llm-dark.png) | ![CI runner 的英文进程面板](docs/images/lan-ci-processes.png) |
+
+[英文浅色设备面板](docs/images/lan-llm-light.png) · [CI runner 紧凑面板](docs/images/lan-ci-compact.png) · [1600 × 900 分发图](docs/images/macpulse-lan-x.png)
 
 ## 构建与运行
 
